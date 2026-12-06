@@ -1,4 +1,15 @@
- int valorReportado
+#ifndef VERIFICADOR_H
+#define VERIFICADOR_H
+
+#include "Grafo.h"
+#include "Solucao.h"
+
+class Verificador {
+public:
+    bool verificar(
+        const Grafo& grafo,
+        const Solucao& solucao,
+        int valorReportado
     );
 
 private:
