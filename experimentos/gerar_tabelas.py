@@ -160,7 +160,8 @@ def main():
             print(f"Sem valor de referencia para {len(faltando)} instancias, ex.: {faltando[:5]}")
         negativos = [k for k, r in resumo.items() if r["dev_melhor"] is not None and r["dev_melhor"] < 0]
         if negativos:
-            print(f"Desvio NEGATIVO (melhor que a literatura) em: {negativos} -- conferir!")
+            print(f"Desvio NEGATIVO (melhor que a literatura) em {len(negativos)} combinacoes, "
+                  f"ex.: {negativos[:3]} -- conferir com o verificador e com a coluna opt")
 
 
 if __name__ == "__main__":
