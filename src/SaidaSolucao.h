@@ -14,7 +14,7 @@ public:
 
 	static void salvarArquivo(int numVertices, const vector<pair<int, int>> &arestas, const string &caminhoArquivo);
 
-	static void registrarCSV(const string &caminhoCSV, const string &instancia, const string &algoritmo, const string &alfa, const string &iteracoes, const string &bloco, unsigned int semente, double tempoSegundos, int numFolhas);
+	static void registrarCSV(const string &caminhoCSV, const string &instancia, const string &algoritmo, const string &alfa, const string &iteracoes, const string &bloco, unsigned int semente, double tempoSegundos, int numFolhas, const string &mediaIteracoes, const string &alfaMelhor, bool verificado);
 };
 
 #endif
