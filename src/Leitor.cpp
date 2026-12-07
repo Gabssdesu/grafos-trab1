@@ -65,12 +65,37 @@ Grafo Leitor::lerInstancia(const string &caminhoArquivo)
 		}
 
 		stringstream ss(linha);
-		string idAresta;
+		string idAresta, segundo, terceiro;
 		int origem, destino;
 
-		if (!(ss >> idAresta >> origem >> destino))
+		if (!(ss >> idAresta >> segundo))
 		{
 			continue;
+		}
+
+		if (ss >> terceiro)
+		{
+			// Caso normal: "e123  45  67"
+			origem = stoi(segundo);
+			destino = stoi(terceiro);
+		}
+		else
+		{
+			// As instancias usam colunas de largura fixa. A partir da aresta
+			// e1000000 (so na V2000_d70) o id encosta no primeiro vertice:
+			// "e1000002853  1760" = aresta e1000002, vertices 853 e 1760.
+			// O id e sempre "e" + numero da aresta, entao separamos por ele.
+			string idEsperado = "e" + to_string(arestasLidas + 1);
+
+			if (idAresta.size() <= idEsperado.size() ||
+				idAresta.compare(0, idEsperado.size(), idEsperado) != 0)
+			{
+				throw runtime_error("Linha de aresta em formato invalido: " + linha);
+			}
+
+			origem = stoi(idAresta.substr(idEsperado.size()));
+			destino = stoi(segundo);
+			idAresta = idEsperado;
 		}
 
 		if (origem < 1 || origem > numVertices || destino < 1 || destino > numVertices)

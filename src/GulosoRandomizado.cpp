@@ -6,7 +6,7 @@
 
 // Inicializa o gerador aleatorio com a semente recebida
 GulosoRandomizado::GulosoRandomizado(unsigned int semente)
-    : alphaAtual(0.0), gerador(semente)
+    : alphaAtual(0.0), gerador(semente), mediaIteracoes(0.0)
 {
 }
 
@@ -123,6 +123,7 @@ Solucao GulosoRandomizado::executar(
     Solucao melhorSolucao(grafo.getNumVertices());
 
     int maiorQuantidadeFolhas = -1;
+    double somaFolhas = 0.0;
 
     for (int i = 0; i < iteracoes; i++)
     {
@@ -131,6 +132,7 @@ Solucao GulosoRandomizado::executar(
         Solucao solucaoAtual = construir(grafo, raiz);
 
         int quantidadeFolhas = solucaoAtual.contarFolhas();
+        somaFolhas += quantidadeFolhas;
 
         if (quantidadeFolhas > maiorQuantidadeFolhas)
         {
@@ -140,5 +142,12 @@ Solucao GulosoRandomizado::executar(
         }
     }
 
+    mediaIteracoes = somaFolhas / iteracoes;
+
     return melhorSolucao;
+}
+
+double GulosoRandomizado::getMediaIteracoes() const
+{
+    return mediaIteracoes;
 }

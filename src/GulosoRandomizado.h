@@ -8,13 +8,16 @@
 
 class GulosoRandomizado : public Construtivo
 {
-private:
+protected:
+    // protected (e nao private) para o reativo reaproveitar a LRC
     double alphaAtual;
     std::mt19937 gerador;
 
+    // media das folhas de todas as construcoes da ultima execucao
+    double mediaIteracoes;
+
     int selecionarRaiz(const Grafo &grafo);
 
-protected:
     int selecionarCandidato(
         const Grafo &grafo,
         const std::vector<int> &ganho,
@@ -29,6 +32,8 @@ public:
         double alpha,
         int iteracoes
     );
+
+    double getMediaIteracoes() const;
 };
 
 #endif

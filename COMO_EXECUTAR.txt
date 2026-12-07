@@ -1,0 +1,51 @@
+ARVORE GERADORA COM MAXIMO DE FOLHAS - DCC059 Trabalho 2
+=========================================================
+
+COMPILAR (Linux, g++ com C++17)
+    make
+  (gera o executavel ./trab2; equivale a
+   g++ -std=c++17 -O2 -Wall -Wextra src/*.cpp -o trab2)
+
+EXECUTAR
+    ./trab2 <instancia> guloso      [opcoes]
+    ./trab2 <instancia> randomizado [--alfa A] [--iteracoes N] [opcoes]
+    ./trab2 <instancia> reativo     [--alfas a1,a2,...] [--iteracoes N] [--bloco B] [opcoes]
+
+  Parametros dos algoritmos:
+    --alfa A         alfa do guloso randomizado, entre 0 e 1     (padrao 0.1)
+    --alfas a1,a2,.. lista de alfas do reativo                   (padrao 0.05,0.1,0.15,0.2,0.3,0.4,0.5)
+    --iteracoes N    numero de construcoes                       (padrao 30 no randomizado, 300 no reativo)
+    --bloco B        iteracoes por bloco do reativo, ou seja, de quantas em quantas
+                     iteracoes as probabilidades sao atualizadas (padrao 30)
+
+  Opcoes gerais:
+    --semente S      semente de randomizacao. Sem ela, a semente e gerada pela
+                     data/hora e impressa na tela, para o teste poder ser repetido.
+    --csv ARQ        CSV onde a execucao e registrada (padrao resultados.csv)
+    --saida ARQ      salva a arvore em ARQ (formato do csacademy graph editor:
+                     http://csacademy.com/app/graph_editor/)
+    --arestas        imprime as arestas da arvore na tela
+
+  Toda solucao passa pelo verificador (arvore geradora valida, so arestas do
+  grafo, |V|-1 arestas, conexa, sem ciclos, numero de folhas recalculado).
+  Codigo de saida: 0 = solucao valida, 2 = reprovada no verificador, 1 = erro.
+
+EXEMPLOS
+    ./trab2 instancias/Existing_Instances/V0100_d10.txt guloso
+    ./trab2 instancias/Existing_Instances/V0100_d10.txt randomizado --alfa 0.2 --iteracoes 30
+    ./trab2 instancias/Existing_Instances/V0100_d10.txt reativo --iteracoes 300 --bloco 30
+    ./trab2 instancias/Existing_Instances/V0030_d10.txt guloso --arestas --semente 123
+
+EXPERIMENTOS (reproduzir as tabelas do relatorio)
+    make
+    python3 experimentos/rodar_experimentos.py --workers 6
+    python3 experimentos/gerar_tabelas.py
+
+  rodar_experimentos.py executa, para cada instancia, 10 vezes cada algoritmo
+  (guloso; randomizado com alfa 0.1, 0.2 e 0.3 e 30 iteracoes; reativo com 300
+  iteracoes e blocos de 30), cada vez com uma semente diferente, e grava tudo
+  em experimentos/resultados.csv.
+  gerar_tabelas.py consolida o CSV (melhor, media e tempo medio das 10
+  execucoes) e, se existir experimentos/referencias.csv (instancia;max, com os
+  valores Max da literatura), calcula os desvios percentuais. As saidas ficam
+  em experimentos/tabelas/ (resumo.csv e tabelas.tex).

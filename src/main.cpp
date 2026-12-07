@@ -1,211 +1,264 @@
-
+#include <chrono>
+#include <cstdlib>
 #include <iostream>
-#include <fstream>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
-#include <iomanip>
-#include <stdexcept>
 
 #include "Grafo.h"
-#include "Solucao.h"
 #include "Guloso.h"
 #include "GulosoRandomizado.h"
+#include "GulosoRandomizadoReativo.h"
+#include "Leitor.h"
+#include "SaidaSolucao.h"
+#include "Solucao.h"
+#include "Verificador.h"
 
 using namespace std;
 
-Grafo lerInstancia(const string &caminho)
+// Parametros lidos da linha de comando
+struct Parametros
 {
-    ifstream arquivo(caminho);
+    string instancia;
+    string algoritmo;
 
-    if (!arquivo.is_open())
-    {
-        throw runtime_error("Nao foi possivel abrir a instancia.");
-    }
+    double alfa = 0.1;
+    vector<double> alfas = {0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50};
+    int iteracoes = -1; // -1 = usar o padrao do algoritmo
+    int bloco = 30;
 
-    int numVertices, numArestas;
-    string identificador, cabecalho;
+    bool sementeInformada = false;
+    unsigned int semente = 0;
 
-    // Le quantidade de vertices
-    arquivo >> identificador >> numVertices;
+    string csv = "resultados.csv";
+    string saida;
+    bool imprimirArestas = false;
+};
 
-    if (identificador != "V:")
-    {
-        throw runtime_error("Formato invalido: quantidade de vertices.");
-    }
-
-    // Le quantidade de arestas
-    arquivo >> identificador >> numArestas;
-
-    if (identificador != "E:")
-    {
-        throw runtime_error("Formato invalido: quantidade de arestas.");
-    }
-
-    if (numVertices <= 0 || numArestas < 0)
-    {
-        throw runtime_error("Valores invalidos na instancia.");
-    }
-
-    // Ignora o cabecalho Edge_Id Vi Vj
-    string coluna1, coluna2, coluna3;
-    arquivo >> coluna1 >> coluna2 >> coluna3;
-
-    Grafo grafo(numVertices);
-
-    // Le as arestas
-    for (int i = 0; i < numArestas; i++)
-    {
-        string idAresta;
-        int u, v;
-
-        if (!(arquivo >> idAresta >> u >> v))
-        {
-            throw runtime_error("Erro ao ler as arestas da instancia.");
-        }
-
-        // Converte os vertices de 1-based para 0-based
-        u--;
-        v--;
-
-        if (u < 0 || u >= numVertices ||
-            v < 0 || v >= numVertices)
-        {
-            throw runtime_error("Vertice fora do intervalo permitido.");
-        }
-
-        grafo.adicionarAresta(u, v);
-    }
-
-    return grafo;
+static void imprimirUso(const char *programa)
+{
+    cout << "Uso:\n"
+         << "  " << programa << " <instancia> guloso      [opcoes]\n"
+         << "  " << programa << " <instancia> randomizado [--alfa A] [--iteracoes N] [opcoes]\n"
+         << "  " << programa << " <instancia> reativo     [--alfas a1,a2,...] [--iteracoes N] [--bloco B] [opcoes]\n"
+         << "\nPadroes: randomizado alfa=0.1 e 30 iteracoes;\n"
+         << "         reativo alfas=0.05,0.1,0.15,0.2,0.3,0.4,0.5, 300 iteracoes e bloco=30.\n"
+         << "\nOpcoes:\n"
+         << "  --semente S   semente de randomizacao (padrao: gerada pela data/hora)\n"
+         << "  --csv ARQ     arquivo CSV de resultados (padrao: resultados.csv)\n"
+         << "  --saida ARQ   salva a arvore em ARQ (formato do csacademy graph editor)\n"
+         << "  --arestas     imprime as arestas da arvore na tela\n";
 }
 
-
-// Executa o algoritmo guloso
-void executarGuloso(const Grafo &grafo)
+static vector<double> lerListaAlfas(const string &texto)
 {
-    cout << "\n========== GULOSO ==========\n";
+    vector<double> alfas;
+    stringstream ss(texto);
+    string item;
 
-    Guloso guloso;
-
-    Solucao solucao = guloso.executar(grafo);
-
-    cout << "Quantidade de folhas: "
-        << solucao.contarFolhas() << endl;
-}
-
-
-// Executa o algoritmo guloso randomizado
-void executarGulosoRandomizado(
-    const Grafo &grafo,
-    double alpha,
-    int iteracoes)
-{
-    cout << "\n========== GULOSO RANDOMIZADO ==========\n";
-
-    cout << "Alpha: " << alpha << endl;
-    cout << "Iteracoes internas: " << iteracoes << endl;
-
-    const int NUM_EXECUCOES = 10;
-
-    GulosoRandomizado gulosoRandomizado(42);
-
-    vector<int> resultados;
-
-    int melhorResultado = -1;
-    double somaResultados = 0;
-
-    for (int i = 0; i < NUM_EXECUCOES; i++)
+    while (getline(ss, item, ','))
     {
-        Solucao solucao = gulosoRandomizado.executar(
-            grafo,
-            alpha,
-            iteracoes
-        );
-
-        int folhas = solucao.contarFolhas();
-
-        resultados.push_back(folhas);
-
-        somaResultados += folhas;
-
-        if (folhas > melhorResultado)
-        {
-            melhorResultado = folhas;
-        }
-
-        cout << "Execucao " << i + 1
-            << ": " << folhas << " folhas" << endl;
+        alfas.push_back(stod(item));
     }
 
-    double media = somaResultados / NUM_EXECUCOES;
-
-    cout << "\n---------- RESULTADOS ----------\n";
-
-    cout << "Melhor solucao: "
-         << melhorResultado << " folhas" << endl;
-
-    cout << fixed << setprecision(2);
-
-    cout << "Media das execucoes: "
-         << media << " folhas" << endl;
+    return alfas;
 }
 
+static Parametros lerParametros(int argc, char *argv[])
+{
+    if (argc < 3)
+    {
+        throw invalid_argument("Informe a instancia e o algoritmo.");
+    }
+
+    Parametros p;
+    p.instancia = argv[1];
+    p.algoritmo = argv[2];
+
+    if (p.algoritmo != "guloso" && p.algoritmo != "randomizado" && p.algoritmo != "reativo")
+    {
+        throw invalid_argument("Algoritmo desconhecido: " + p.algoritmo);
+    }
+
+    for (int i = 3; i < argc; i++)
+    {
+        string opcao = argv[i];
+
+        auto valor = [&]() -> string
+        {
+            if (i + 1 >= argc)
+            {
+                throw invalid_argument("Falta o valor de " + opcao);
+            }
+            return argv[++i];
+        };
+
+        if (opcao == "--alfa")
+            p.alfa = stod(valor());
+        else if (opcao == "--alfas")
+            p.alfas = lerListaAlfas(valor());
+        else if (opcao == "--iteracoes")
+            p.iteracoes = stoi(valor());
+        else if (opcao == "--bloco")
+            p.bloco = stoi(valor());
+        else if (opcao == "--semente")
+        {
+            p.semente = static_cast<unsigned int>(stoul(valor()));
+            p.sementeInformada = true;
+        }
+        else if (opcao == "--csv")
+            p.csv = valor();
+        else if (opcao == "--saida")
+            p.saida = valor();
+        else if (opcao == "--arestas")
+            p.imprimirArestas = true;
+        else
+            throw invalid_argument("Opcao desconhecida: " + opcao);
+    }
+
+    if (p.iteracoes == -1)
+    {
+        p.iteracoes = (p.algoritmo == "reativo") ? 300 : 30;
+    }
+
+    return p;
+}
+
+// Semente baseada na data/hora (milissegundos desde 1970).
+// E chamada uma unica vez no programa, e so quando --semente nao e informada.
+static unsigned int gerarSementeDataHora()
+{
+    auto agora = chrono::system_clock::now().time_since_epoch();
+    return static_cast<unsigned int>(
+        chrono::duration_cast<chrono::milliseconds>(agora).count());
+}
+
+static string nomeDoArquivo(const string &caminho)
+{
+    size_t pos = caminho.find_last_of("/\\");
+    return (pos == string::npos) ? caminho : caminho.substr(pos + 1);
+}
+
+static string paraTexto(double valor)
+{
+    ostringstream ss;
+    ss << valor;
+    return ss.str();
+}
+
+static string juntarAlfas(const vector<double> &alfas)
+{
+    string texto;
+    for (size_t i = 0; i < alfas.size(); i++)
+    {
+        if (i > 0)
+            texto += ",";
+        texto += paraTexto(alfas[i]);
+    }
+    return texto;
+}
 
 int main(int argc, char *argv[])
 {
+    Parametros p;
+
     try
     {
-        string caminho;
-
-        // Recebe o caminho da instancia
-        if (argc >= 2)
-        {
-            caminho = argv[1];
-        }
-        else
-        {
-            cout << "Digite o caminho da instancia: ";
-            cin >> caminho;
-        }
-
-        // Le a instancia
-        Grafo grafo = lerInstancia(caminho);
-
-        cout << "\n========== INSTANCIA ==========\n";
-
-        cout << "Vertices: "
-            << grafo.getNumVertices() << endl;
-
-        // Recebe os parametros do randomizado
-        double alpha;
-        int iteracoes;
-
-        cout << "\nDigite o valor de alpha (0 a 1): ";
-        cin >> alpha;
-
-        cout << "Digite o numero de iteracoes internas: ";
-        cin >> iteracoes;
-
-        if (alpha < 0 || alpha > 1 || iteracoes <= 0)
-        {
-            throw invalid_argument("Parametros invalidos.");
-        }
-
-        // Executa os algoritmos
-        executarGuloso(grafo);
-
-        executarGulosoRandomizado(
-            grafo,
-            alpha,
-            iteracoes
-        );
-
+        p = lerParametros(argc, argv);
     }
     catch (const exception &e)
     {
-        cerr << "\nErro: " << e.what() << endl;
+        cerr << "Erro: " << e.what() << "\n\n";
+        imprimirUso(argv[0]);
         return 1;
     }
 
-    return 0;
+    try
+    {
+        Grafo grafo = Leitor::lerInstancia(p.instancia);
+
+        unsigned int semente = p.sementeInformada ? p.semente : gerarSementeDataHora();
+
+        cout << "Instancia: " << p.instancia
+             << " (" << grafo.getNumVertices() << " vertices)\n"
+             << "Algoritmo: " << p.algoritmo << "\n"
+             << "Semente: " << semente << "\n";
+
+        // Colunas do CSV que dependem do algoritmo
+        string colunaAlfa, colunaIteracoes, colunaBloco, colunaMedia, colunaAlfaMelhor;
+
+        Solucao solucao(grafo.getNumVertices());
+
+        auto inicio = chrono::steady_clock::now();
+
+        if (p.algoritmo == "guloso")
+        {
+            Guloso guloso;
+            solucao = guloso.executar(grafo);
+        }
+        else if (p.algoritmo == "randomizado")
+        {
+            GulosoRandomizado randomizado(semente);
+            solucao = randomizado.executar(grafo, p.alfa, p.iteracoes);
+
+            colunaAlfa = paraTexto(p.alfa);
+            colunaIteracoes = to_string(p.iteracoes);
+            colunaMedia = paraTexto(randomizado.getMediaIteracoes());
+        }
+        else
+        {
+            GulosoRandomizadoReativo reativo(semente);
+            solucao = reativo.executar(grafo, p.alfas, p.iteracoes, p.bloco);
+
+            colunaAlfa = juntarAlfas(p.alfas);
+            colunaIteracoes = to_string(p.iteracoes);
+            colunaBloco = to_string(p.bloco);
+            colunaMedia = paraTexto(reativo.getMediaIteracoes());
+            colunaAlfaMelhor = paraTexto(reativo.getAlphaDaMelhor());
+
+            cout << "Probabilidades finais:";
+            for (size_t i = 0; i < p.alfas.size(); i++)
+            {
+                cout << " " << p.alfas[i] << "=" << reativo.getProbabilidades()[i]
+                     << " (" << reativo.getUsos()[i] << "x)";
+            }
+            cout << "\nAlfa da melhor solucao: " << colunaAlfaMelhor << "\n";
+        }
+
+        auto fim = chrono::steady_clock::now();
+        double segundos = chrono::duration<double>(fim - inicio).count();
+
+        int folhas = solucao.contarFolhas();
+
+        // Toda solucao passa pelo verificador antes de ir para o CSV
+        Verificador verificador;
+        bool valida = verificador.verificar(grafo, solucao, folhas);
+
+        SaidaSolucao::imprimirTerminal(grafo.getNumVertices(), solucao.getArestas(), folhas, p.imprimirArestas);
+
+        if (!colunaMedia.empty())
+        {
+            cout << "Media das construcoes: " << colunaMedia << "\n";
+        }
+
+        cout << "Tempo: " << segundos << " s\n"
+             << "Verificador: " << (valida ? "solucao VALIDA" : "solucao INVALIDA") << "\n";
+
+        if (!p.saida.empty())
+        {
+            SaidaSolucao::salvarArquivo(grafo.getNumVertices(), solucao.getArestas(), p.saida);
+        }
+
+        SaidaSolucao::registrarCSV(p.csv, nomeDoArquivo(p.instancia), p.algoritmo,
+                                   colunaAlfa, colunaIteracoes, colunaBloco, semente,
+                                   segundos, folhas, colunaMedia, colunaAlfaMelhor, valida);
+
+        return valida ? 0 : 2;
+    }
+    catch (const exception &e)
+    {
+        cerr << "Erro: " << e.what() << endl;
+        return 1;
+    }
 }

@@ -57,7 +57,7 @@ static string dataHoraAtual()
 	return ss.str();
 }
 
-void SaidaSolucao::registrarCSV(const string &caminhoCSV, const string &instancia, const string &algoritmo, const string &alfa, const string &iteracoes, const string &bloco, unsigned int semente, double tempoSegundos, int numFolhas)
+void SaidaSolucao::registrarCSV(const string &caminhoCSV, const string &instancia, const string &algoritmo, const string &alfa, const string &iteracoes, const string &bloco, unsigned int semente, double tempoSegundos, int numFolhas, const string &mediaIteracoes, const string &alfaMelhor, bool verificado)
 {
 	bool arquivoNovo;
 
@@ -75,7 +75,7 @@ void SaidaSolucao::registrarCSV(const string &caminhoCSV, const string &instanci
 
 	if (arquivoNovo)
 	{
-		arquivo << "data_hora;instancia;algoritmo;alfa;iteracoes;bloco;semente;tempo_s;folhas\n";
+		arquivo << "data_hora;instancia;algoritmo;alfa;iteracoes;bloco;semente;tempo_s;folhas;media_iteracoes;alfa_melhor;verificado\n";
 	}
 
 	arquivo << dataHoraAtual() << ";"
@@ -85,6 +85,9 @@ void SaidaSolucao::registrarCSV(const string &caminhoCSV, const string &instanci
 			<< iteracoes << ";"
 			<< bloco << ";"
 			<< semente << ";"
-			<< fixed << setprecision(4) << tempoSegundos << ";"
-			<< numFolhas << "\n";
+			<< fixed << setprecision(6) << tempoSegundos << ";"
+			<< numFolhas << ";"
+			<< mediaIteracoes << ";"
+			<< alfaMelhor << ";"
+			<< (verificado ? "sim" : "nao") << "\n";
 }
