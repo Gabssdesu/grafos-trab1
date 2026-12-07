@@ -49,3 +49,10 @@ EXPERIMENTOS (reproduzir as tabelas do relatorio)
   execucoes) e, se existir experimentos/referencias.csv (instancia;max, com os
   valores Max da literatura), calcula os desvios percentuais. As saidas ficam
   em experimentos/tabelas/ (resumo.csv e tabelas.tex).
+
+  experimentos/referencias.csv: coluna Max (bloco MGA) das Tabelas S1 e S2 do
+  material suplementar de Hosseinmardi, Farvaresh e Kamalabadi (2022), DOI
+  10.1080/0305215X.2022.2067151, disponivel em
+  https://tandf.figshare.com/articles/journal_contribution/20072181 (CC BY 4.0).
+  A coluna opt traz o otimo provado da Tabela S1, quando existe. A instancia
+  Arasbaran_Real_Case nao aparece nessas tabelas e fica sem referencia.
